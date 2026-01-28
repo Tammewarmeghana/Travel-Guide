@@ -3,9 +3,17 @@ from flask import Flask, request, jsonify
 from google import genai
 from flask_cors import CORS
 import requests,tempfile , base64 #we use requests to communicate with murf ai 
+import os
 
-MURF_API_KEY = "ap2_358c9aca-f7a9-459f-95e0-142253ddd06e"
-GEMINI_API_KEY = "AIzaSyBSXDCoyRgCRb3SlcRW8fSmz6m7nfMrytw"
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+MURF_API_KEY = os.getenv("MURF_API_KEY")
+
+if not GEMINI_API_KEY:
+    raise ValueError("GEMINI_API_KEY is not set")
+
+if not MURF_API_KEY:
+    raise ValueError("MURF_API_KEY is not set")
 
 
 PROMPTS = {
@@ -44,7 +52,10 @@ Respond ONLY in {language}.
 app = Flask(__name__)
 CORS(app)
 
-client = genai.Client(api_key = GEMINI_API_KEY) #we use client to communicate with gemini
+# client = genai.Client(api_key = GEMINI_API_KEY) #we use client to communicate with gemini (gpt)
+
+genai.configure(api_key=GEMINI_API_KEY)
+
 
 def generate_speech(text,voice_id,locale):
     temp_file = tempfile.NamedTemporaryFile( #to store the audio temporarily whithout any dataloss we use temp_file
@@ -66,7 +77,9 @@ def generate_speech(text,voice_id,locale):
     "channelType": "MONO"
     }
 
-    response = requests.post(url, headers=headers, json=data)
+    # response = requests.post(url, headers=headers, json=data) (gpt)
+    response = genai.GenerativeModel("gemini-2.5-flash").generate_content(
+
 
     if response.status_code == 200:
         with open(temp_file.name, "wb") as f:
@@ -110,7 +123,10 @@ def generate_audio_guide():
         } #it automatically converts obj data into json when it goes to frontend
 
 
-app.run(debug=True)
+# app.run(debug=True) gpt 
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
+
 
 ####################################################
 # def generate_speech(text, voice_id, locale):
